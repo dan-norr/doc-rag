@@ -376,76 +376,76 @@ make test
 
 ---
 
-## Portugues
+## Português
 
-### O que e o DocRAG?
+### O que é o DocRAG?
 
-O DocRAG permite que qualquer empresa faca perguntas sobre seus proprios documentos internos - protocolos, procedimentos, guias de onboarding, manuais de politica - e receba respostas precisas e fundamentadas em linguagem natural.
+O DocRAG permite que qualquer empresa faça perguntas sobre seus próprios documentos internos - protocolos, procedimentos, guias de onboarding, manuais de política - e receba respostas precisas e fundamentadas em linguagem natural.
 
-Voce faz upload de um PDF, documento Word ou Markdown. O DocRAG le, entende a estrutura e torna o conteudo consultavel. Entao qualquer pessoa com uma API key pode perguntar "Qual e a politica de ferias?" e receber uma resposta precisa com a fonte exata citada.
+Você faz upload de um PDF, documento Word ou Markdown. O DocRAG lê, entende a estrutura e torna o conteúdo consultável. Então qualquer pessoa com uma API key pode perguntar "Qual é a política de férias?" e receber uma resposta precisa com a fonte exata citada.
 
-**Sem alucinacoes sobre a sua empresa.** O modelo so responde com base no que esta nos seus documentos. Se a resposta nao estiver la, ele diz isso.
+**Sem alucinações sobre a sua empresa.** O modelo só responde com base no que está nos seus documentos. Se a resposta não estiver lá, ele diz isso.
 
 ---
 
 ### O Problema
 
-A maioria das empresas tem seu conhecimento espalhado entre arquivos PDF, Google Docs, paginas Notion e pastas SharePoint. Quando alguem precisa encontrar um procedimento ou politica especifica, geralmente:
+A maioria das empresas tem seu conhecimento espalhado entre arquivos PDF, Google Docs, páginas Notion e pastas SharePoint. Quando alguém precisa encontrar um procedimento ou política específica, geralmente:
 
 - Passa 20 minutos lendo os documentos errados
-- Pergunta para um colega que tambem nao lembra
+- Pergunta para um colega que também não lembra
 - Desiste e improvisa
 
 Busca ajuda a encontrar documentos. O DocRAG ajuda a encontrar **respostas dentro dos documentos**.
 
-A diferenca importa. Busca tradicional retorna o arquivo. O DocRAG le o arquivo por voce, encontra o trecho relevante e explica em linguagem simples.
+A diferença importa. Busca tradicional retorna o arquivo. O DocRAG lê o arquivo por você, encontra o trecho relevante e explica em linguagem simples.
 
 ---
 
-### Como Funciona (Nao Tecnico)
+### Como Funciona (Não Técnico)
 
-Pense no DocRAG como um bibliotecario muito dedicado que leu todos os documentos da sua empresa.
+Pense no DocRAG como um bibliotecário muito dedicado que leu todos os documentos da sua empresa.
 
-1. **Voce entrega os documentos.** O DocRAG os le, divide em secoes com significado e memoriza o sentido de cada uma - nao apenas as palavras, mas os conceitos.
+1. **Você entrega os documentos.** O DocRAG os lê, divide em seções com significado e memoriza o sentido de cada uma - não apenas as palavras, mas os conceitos.
 
-2. **Voce faz uma pergunta.** O bibliotecario nao busca palavras-chave. Ele pensa no que sua pergunta *significa* e procura secoes semanticamente relevantes - mesmo que usem palavras diferentes.
+2. **Você faz uma pergunta.** O bibliotecário não busca palavras-chave. Ele pensa no que sua pergunta *significa* e procura seções semanticamente relevantes - mesmo que usem palavras diferentes.
 
-3. **O bibliotecario confere novamente.** Antes de responder, ele re-le os melhores candidatos e avalia cada um. So os mais relevantes chegam a resposta final.
+3. **O bibliotecário confere novamente.** Antes de responder, ele re-lê os melhores candidatos e avalia cada um. Só os mais relevantes chegam a resposta final.
 
-4. **Voce recebe uma resposta com fonte.** O bibliotecario responde em linguagem simples, diz exatamente de qual documento e secao veio a informacao, e nunca inventa nada.
+4. **Você recebe uma resposta com fonte.** O bibliotecário responde em linguagem simples, diz exatamente de qual documento e seção veio a informação, e nunca inventa nada.
 
 ---
 
-### Como Funciona (Tecnico)
+### Como Funciona (Técnico)
 
-O DocRAG implementa um pipeline RAG em dois estagios, sem frameworks de orquestracao.
+O DocRAG implementa um pipeline RAG em dois estágios, sem frameworks de orquestração.
 
 ```
 Documento
    |
    +-- load()       PDF -> pdfplumber | DOCX -> python-docx | MD/TXT -> texto simples
-   +-- clean()      normaliza espacos, corrige artefatos de encoding
+   +-- clean()      normaliza espaços, corrige artefatos de encoding
    +-- chunk()      por heading (H1/H2/H3) para DOCX/MD
-   |                por artigo (Art. N) para PDFs juridicos
+   |                por artigo (Art. N) para PDFs jurídicos
    |                tamanho fixo com overlap como fallback
    +-- embed()      OpenAI text-embedding-3-small (1536 dims, batched, cache SHA-256)
    +-- upsert()     pgvector -- dedup por (company_id, chunk_hash)
 
 Consulta
    |
-   +-- embed()      mesmo modelo, vetor unico
-   +-- search()     similaridade cosseno via indice HNSW, filtrado por company_id
-   +-- rerank()     GPT-4o-mini pontua cada chunk de 0 a 10 (padrao cross-encoder)
-   +-- generate()   GPT-4o com prompt estruturado -- citacao obrigatoria
+   +-- embed()      mesmo modelo, vetor único
+   +-- search()     similaridade cosseno via índice HNSW, filtrado por company_id
+   +-- rerank()     GPT-4o-mini pontua cada chunk de 0 a 10 (padrão cross-encoder)
+   +-- generate()   GPT-4o com prompt estruturado -- citação obrigatória
 ```
 
-**Por que dois estagios de recuperacao?**
+**Por que dois estágios de recuperação?**
 
-O primeiro estagio (busca vetorial) e rapido mas impreciso: encontra textos semanticamente proximos por distancia de embedding. O segundo estagio (reranking) e mais lento, porem preciso: le a pergunta e cada chunk *juntos* para avaliar relevancia real. A combinacao entrega a velocidade da busca vetorial com a precisao de um cross-encoder, a um custo de ~$0,0001 por consulta.
+O primeiro estágio (busca vetorial) é rápido mas impreciso: encontra textos semanticamente próximos por distância de embedding. O segundo estágio (reranking) é mais lento, porém preciso: lê a pergunta e cada chunk *juntos* para avaliar relevância real. A combinação entrega a velocidade da busca vetorial com a precisão de um cross-encoder, a um custo de ~$0,0001 por consulta.
 
 **Por que sem frameworks?**
 
-Frameworks como LangChain abstraem os detalhes internos. Quando algo quebra ou se comporta de forma inesperada, fica dificil raciocinar sobre o problema. O DocRAG tem ~900 linhas de Python tipado em 10 modulos. Cada decisao e explicita, cada modulo tem uma unica responsabilidade, e cada comportamento e testavel sem precisar mockar um framework inteiro.
+Frameworks como LangChain abstraem os detalhes internos. Quando algo quebra ou se comporta de forma inesperada, fica difícil raciocinar sobre o problema. O DocRAG tem ~900 linhas de Python tipado em 10 módulos. Cada decisão é explícita, cada módulo tem uma única responsabilidade, e cada comportamento é testável sem precisar mockar um framework inteiro.
 
 ---
 
@@ -453,27 +453,27 @@ Frameworks como LangChain abstraem os detalhes internos. Quando algo quebra ou s
 
 | Camada | Tecnologia | Motivo |
 |---|---|---|
-| API | FastAPI + Uvicorn | Async, tipado, docs automaticos |
-| Embeddings | OpenAI `text-embedding-3-small` | 1536 dims, custo-beneficio |
-| Geracao | OpenAI `gpt-4o` | Melhor precisao, respeita citacoes |
-| Reranking | OpenAI `gpt-4o-mini` | Padrao cross-encoder, custo baixo |
-| Vector store | PostgreSQL + pgvector | Indice HNSW, sem infra adicional |
+| API | FastAPI + Uvicorn | Async, tipado, docs automáticos |
+| Embeddings | OpenAI `text-embedding-3-small` | 1536 dims, custo-benefício |
+| Geração | OpenAI `gpt-4o` | Melhor precisão, respeita citações |
+| Reranking | OpenAI `gpt-4o-mini` | Padrão cross-encoder, custo baixo |
+| Vector store | PostgreSQL + pgvector | Índice HNSW, sem infra adicional |
 | PDF | pdfplumber | Extracao de texto confiavel |
 | DOCX | python-docx | Preserva hierarquia de headings |
 | Chunking | Customizado (heading/artigo/fixo) | Sem dependencia de framework |
 | Autenticacao | API keys com hash SHA-256 | Keys nunca armazenadas em texto simples |
-| Retry | tenacity | Backoff exponencial para rate limits |
+| Retry | tenacity | Backoff exponencial para raté limits |
 | Cache | JSON local (chave SHA-256) | Evita re-embedding de chunks inalterados |
 
 ---
 
 ### Multi-Tenancy
 
-Todos os registros no banco carregam um `company_id`. API keys sao armazenadas apenas como hash SHA-256 - a key em texto simples e retornada uma unica vez, na criacao. Toda consulta, ingestao e listagem de documentos e filtrada pelo `company_id` resolvido. Os tenants sao completamente isolados em nivel de banco de dados.
+Todos os registros no banco carregam um `company_id`. API keys são armazenadas apenas como hash SHA-256 - a key em texto simples é retornada uma única vez, na criação. Toda consulta, ingestão e listagem de documentos é filtrada pelo `company_id` resolvido. Os tenants são completamente isolados em nível de banco de dados.
 
 ---
 
-### Inicio Rapido
+### Início Rapido
 
 **Pre-requisitos:** Python 3.11+, Docker, chave de API OpenAI.
 
@@ -489,9 +489,9 @@ docker compose up -d
 python -m venv .venv
 
 # Windows:
-.venv\Scripts\activate
+.venv\Scripts\activaté
 # macOS/Linux:
-source .venv/bin/activate
+source .venv/bin/activaté
 
 pip install -r requirements.txt
 ```
@@ -525,13 +525,13 @@ http://localhost:8000/dashboard
 
 ### Decisoes de Design
 
-**Chunking por heading vs. tamanho fixo.** Chunking por tamanho fixo divide frases arbitrariamente. Uma etapa de procedimento dividida em dois chunks perde contexto. Chunking por heading trata cada secao como uma unidade semantica - a fronteira natural de documentos corporativos como SOPs, manuais de RH e guias de politica.
+**Chunking por heading vs. tamanho fixo.** Chunking por tamanho fixo divide frases arbitrariamente. Uma etapa de procedimento dividida em dois chunks perde contexto. Chunking por heading trata cada seção como uma unidade semantica - a fronteira natural de documentos corporativos como SOPs, manuais de RH e guias de política.
 
-**Recuperacao em dois estagios.** Similaridade cosseno recupera vetores proximos, nao necessariamente as respostas mais uteis. O reranking com padrao cross-encoder captura casos em que um trecho e relevante em significado mas expresso de forma diferente. O custo combinado e ~$0,0001 por consulta.
+**Recuperação em dois estágios.** Similaridade cosseno recupera vetores próximos, não necessariamente as respostas mais úteis. O reranking com padrão cross-encoder captura casos em que um trecho é relevante em significado mas expressó de forma diferente. O custo combinado e ~$0,0001 por consulta.
 
-**Sem framework de orquestracao.** O pipeline completo tem ~900 linhas de Python tipado e documentado. Cada modulo tem uma unica responsabilidade. Adicionar um novo tipo de documento, trocar o modelo de embedding ou mudar a estrategia de chunking requer editar exatamente um arquivo.
+**Sem framework de orquestração.** O pipeline completo tem ~900 linhas de Python tipado e documentado. Cada módulo tem uma única responsabilidade. Adicionar um novo tipo de documento, trocar o modelo de embedding ou mudar a estrategia de chunking requer editar exatamente um arquivo.
 
-**API keys com SHA-256.** Keys geradas com `secrets.token_urlsafe(32)`. Apenas o hash SHA-256 e armazenado. Uma violacao de banco expoe hashes, nao credenciais utilizaveis.
+**API keys com SHA-256.** Keys geradas com `secrets.token_urlsafe(32)`. Apenas o hash SHA-256 é armazenado. Uma violação de banco expoe hashes, não credenciais utilizaveis.
 
 ---
 
@@ -542,15 +542,15 @@ make test
 # ou: pytest tests/ -v --cov=src
 ```
 
-43 testes unitarios, completamente mockados. Nao e necessario banco de dados nem credenciais OpenAI para rodar a suite.
+43 testes unitarios, completamente mockados. Não e necessario banco de dados nem credenciais OpenAI para rodar a suite.
 
 ---
 
-## Licenca
+## Licença
 
-Este projeto esta licenciado sob a **Licenca Nao Comercial DocRAG**. Veja [LICENSE](LICENSE) para os termos completos.
+Este projeto esta licenciado sob a **Licença Não Comercial DocRAG**. Veja [LICENSE](LICENSE) para os termos completos.
 
-Em resumo: voce pode usar, estudar e modificar este software para fins pessoais, academicos e nao comerciais. O uso comercial requer permissao por escrito do autor.
+Em resumo: você pode usar, estudar e modificar este software para fins pessoais, acadêmicos e não comerciais. O usó comercial requer permissao por escrito do autor.
 
 ---
 
