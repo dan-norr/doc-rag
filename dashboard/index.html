@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocRAG</title>
+  <link rel="icon" type="image/png" href="/static/norr-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500&family=Satoshi:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Norr Design Tokens ── */
+    :root {
+      --color-ink: #1d1d1d;
+      --color-white: #ffffff;
+      --color-cream: #fff9f3;
+      --color-sky: #6eb4d1;
+      --color-terracotta: #cf5c36;
+      --color-bg-primary: var(--color-cream);
+      --color-bg-secondary: #f5ede3;
+      --color-surface: var(--color-white);
+      --color-surface-sunken: #f0e8df;
+      --color-text-primary: var(--color-ink);
+      --color-text-secondary: rgba(29,29,29,0.6);
+      --color-text-disabled: rgba(29,29,29,0.35);
+      --color-text-accent: var(--color-terracotta);
+      --color-border: rgba(29,29,29,0.1);
+      --color-border-strong: rgba(29,29,29,0.22);
+      --color-border-accent: var(--color-terracotta);
+      --color-cta: var(--color-terracotta);
+      --color-cta-hover: #b84e2c;
+      --color-cta-text: var(--color-white);
+      --color-focus-ring: rgba(110,180,209,0.45);
+      --color-info-bg: rgba(110,180,209,0.12);
+      --color-warning-bg: rgba(255,207,153,0.25);
+      --color-error-bg: rgba(207,92,54,0.1);
+      --color-success: #4a9b6f;
+      --color-success-bg: rgba(74,155,111,0.1);
+      --font-body: 'Satoshi', system-ui, sans-serif;
+      --font-display: 'Rubik', system-ui, sans-serif;
+      --font-weight-light: 300;
+      --font-weight-regular: 400;
+      --font-weight-medium: 500;
+      --text-xs: 0.75rem;
+      --text-sm: 0.875rem;
+      --text-base: 1rem;
+      --text-lg: 1.125rem;
+      --text-2xl: 1.5rem;
+      --leading-normal: 1.5;
+      --leading-relaxed: 1.75;
+      --tracking-tight: -0.025em;
+      --tracking-wide: 0.05em;
+      --tracking-wider: 0.1em;
+      --space-1: 0.25rem; --space-2: 0.5rem;  --space-3: 0.75rem;
+      --space-4: 1rem;    --space-5: 1.25rem; --space-6: 1.5rem;
+      --space-8: 2rem;    --space-10: 2.5rem;
+      --radius-sm: 4px;   --radius-md: 8px;   --radius-lg: 12px;
+      --radius-full: 9999px;
+      --shadow-sm: 0 1px 3px rgba(207,92,54,0.07), 0 1px 2px rgba(29,29,29,0.05);
+      --shadow-md: 0 4px 12px rgba(207,92,54,0.10), 0 2px 6px rgba(29,29,29,0.05);
+      --transition-fast: 150ms ease-out;
+      --transition-base: 250ms ease-out;
+      --transition-spring: cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--color-bg-primary);
+      color: var(--color-text-primary);
+      font-family: var(--font-body);
+      font-size: var(--text-sm);
+      line-height: var(--leading-normal);
+      min-height: 100vh;
+    }
+
+    /* ── Topbar ── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+      padding: 0 var(--space-8);
+      height: 56px;
+      background: color-mix(in srgb, var(--color-surface) 85%, transparent);
+      backdrop-filter: blur(24px) saturate(160%);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .topbar__brand {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      flex-shrink: 0;
+    }
+
+    .topbar__logo { width: 28px; height: auto; }
+
+    .topbar__name {
+      font-family: var(--font-display);
+      font-weight: var(--font-weight-medium);
+      font-size: var(--text-base);
+      letter-spacing: var(--tracking-tight);
+      color: var(--color-text-primary);
+    }
+
+    .topbar__sub {
+      font-size: var(--text-xs);
+      color: var(--color-text-disabled);
+      line-height: 1;
+    }
+
+    .topbar__key {
+      width: 260px;
+      height: 34px;
+      padding: 0 var(--space-3);
+      font-size: var(--text-xs);
+    }
+
+    /* ── Content ── */
+    .content {
+      max-width: 700px;
+      margin: 0 auto;
+      padding: var(--space-8) var(--space-6) var(--space-10);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+    }
+
+    /* ── Input ── */
+    .norr-input {
+      display: block;
+      width: 100%;
+      padding: var(--space-3) var(--space-4);
+      font-family: var(--font-body);
+      font-size: var(--text-sm);
+      color: var(--color-text-primary);
+      background: var(--color-surface);
+      border: 1.5px solid var(--color-border-strong);
+      border-radius: var(--radius-md);
+      outline: none;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+      line-height: var(--leading-normal);
+    }
+
+    .norr-input:focus {
+      border-color: var(--color-cta);
+      box-shadow: 0 0 0 3px var(--color-focus-ring);
+    }
+
+    input[type=password].norr-input { letter-spacing: 0.1em; }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--color-cta);
+      cursor: pointer;
+    }
+
+    .range-val {
+      font-family: var(--font-display);
+      font-size: var(--text-xs);
+      color: var(--color-text-accent);
+      text-align: right;
+      margin-top: var(--space-1);
+    }
+
+    /* ── Label ── */
+    .norr-label {
+      display: block;
+      font-size: var(--text-xs);
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text-secondary);
+      margin-bottom: var(--space-2);
+      text-transform: uppercase;
+      letter-spacing: var(--tracking-wide);
+    }
+
+    .field { display: flex; flex-direction: column; }
+
+    /* ── Button ── */
+    .norr-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-2);
+      padding: var(--space-3) var(--space-6);
+      font-family: var(--font-body);
+      font-size: var(--text-sm);
+      font-weight: var(--font-weight-medium);
+      line-height: 1;
+      border-radius: var(--radius-md);
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: background var(--transition-fast), color var(--transition-fast),
+                  box-shadow var(--transition-fast), transform var(--transition-fast),
+                  border-color var(--transition-fast);
+      text-decoration: none;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .norr-btn:active { transform: scale(0.97); }
+    .norr-btn:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: 2px; }
+    .norr-btn:disabled { opacity: 0.4; pointer-events: none; }
+    .norr-btn--primary { background: var(--color-cta); color: var(--color-cta-text); border-color: var(--color-cta); }
+    .norr-btn--primary:hover { background: var(--color-cta-hover); border-color: var(--color-cta-hover); box-shadow: var(--shadow-md); }
+    .norr-btn--secondary { background: var(--color-surface); color: var(--color-text-primary); border-color: var(--color-border-strong); }
+    .norr-btn--secondary:hover { background: var(--color-bg-secondary); box-shadow: var(--shadow-sm); }
+    .norr-btn--ghost { background: transparent; color: var(--color-text-secondary); border-color: transparent; }
+    .norr-btn--ghost:hover { background: var(--color-surface-sunken); color: var(--color-text-primary); }
+    .norr-btn--sm { padding: var(--space-2) var(--space-4); font-size: var(--text-xs); }
+    .norr-btn--full { width: 100%; }
+
+    /* ── Badge ── */
+    .norr-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: var(--space-1) var(--space-3);
+      font-size: var(--text-xs);
+      font-weight: var(--font-weight-medium);
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+    }
+
+    .norr-badge--default { background: var(--color-surface-sunken); color: var(--color-text-secondary); }
+    .norr-badge--info    { background: var(--color-info-bg); color: var(--color-sky); }
+    .norr-badge--success { background: var(--color-success-bg); color: var(--color-success); }
+    .norr-badge--error   { background: var(--color-error-bg); color: var(--color-terracotta); }
+
+    /* ── Tabs ── */
+    .norr-tabs__list {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      background: var(--color-surface-sunken);
+      padding: var(--space-1);
+      border-radius: var(--radius-full);
+      border: 1px solid var(--color-border);
+    }
+
+    .norr-tabs__input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+
+    .norr-tabs__label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-2) var(--space-5);
+      font-size: var(--text-sm);
+      font-weight: var(--font-weight-medium);
+      font-family: var(--font-body);
+      border-radius: var(--radius-full);
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: color var(--transition-fast), background var(--transition-base), box-shadow var(--transition-base);
+      user-select: none;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .norr-tabs__label:hover { color: var(--color-text-primary); }
+    .norr-tabs__input:checked + .norr-tabs__label {
+      background: var(--color-surface);
+      color: var(--color-text-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ── Card ── */
+    .norr-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .norr-card__header {
+      padding: var(--space-4) var(--space-5);
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .norr-card__title {
+      font-family: var(--font-display);
+      font-size: var(--text-sm);
+      font-weight: var(--font-weight-medium);
+      color: var(--color-text-primary);
+    }
+
+    .norr-card__body { padding: var(--space-5); }
+
+    /* ── Alert ── */
+    .norr-alert {
+      display: flex;
+      gap: var(--space-3);
+      padding: var(--space-4) var(--space-5);
+      border-radius: var(--radius-lg);
+      border-left: 3px solid transparent;
+      font-size: var(--text-sm);
+      line-height: var(--leading-normal);
+    }
+
+    .norr-alert--error   { background: var(--color-error-bg);   border-left-color: var(--color-terracotta); }
+    .norr-alert--success { background: var(--color-success-bg); border-left-color: var(--color-success); }
+    .norr-alert--info    { background: var(--color-info-bg);    border-left-color: var(--color-sky); }
+    .norr-alert__body { flex: 1; color: var(--color-text-primary); }
+    .norr-alert__title { font-weight: var(--font-weight-medium); margin-bottom: var(--space-1); }
+    .norr-alert__desc { color: var(--color-text-secondary); }
+
+    /* ── Spinner ── */
+    @keyframes norr-spin { to { transform: rotate(360deg); } }
+    .norr-spinner {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 2px solid var(--color-border);
+      border-top-color: var(--color-cta);
+      border-radius: var(--radius-full);
+      animation: norr-spin 600ms linear infinite;
+      flex-shrink: 0;
+    }
+
+    /* ── Dropzone ── */
+    .norr-dropzone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-8) var(--space-4);
+      background: var(--color-bg-primary);
+      border: 2px dashed var(--color-border-strong);
+      border-radius: var(--radius-lg);
+      text-align: center;
+      transition: background var(--transition-base), border-color var(--transition-base), transform var(--transition-fast);
+      cursor: pointer;
+      gap: var(--space-3);
+    }
+
+    .norr-dropzone:hover, .norr-dropzone.is-dragover {
+      background: var(--color-surface-sunken);
+      border-color: var(--color-cta);
+      border-style: solid;
+    }
+
+    .norr-dropzone.is-dragover { transform: scale(1.02); background: var(--color-warning-bg); }
+    .norr-dropzone__icon { color: var(--color-text-secondary); transition: color var(--transition-base), transform var(--transition-spring); }
+    .norr-dropzone:hover .norr-dropzone__icon, .norr-dropzone.is-dragover .norr-dropzone__icon { color: var(--color-cta); transform: translateY(-4px); }
+    .norr-dropzone__title { font-weight: var(--font-weight-medium); font-size: var(--text-base); color: var(--color-text-primary); }
+    .norr-dropzone__desc  { font-size: var(--text-sm); color: var(--color-text-secondary); }
+
+    /* ── Panel visibility ── */
+    .tab-panel { display: none; flex-direction: column; gap: var(--space-5); }
+    .tab-panel.active { display: flex; }
+
+    /* ── Textarea ── */
+    textarea.norr-input {
+      resize: vertical;
+      min-height: 88px;
+      font-size: var(--text-base);
+      padding: var(--space-4);
+    }
+
+    /* ── Source rows ── */
+    .source-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+      background: var(--color-bg-secondary);
+      border-radius: var(--radius-md);
+    }
+
+    .source-name    { flex: 1; font-size: var(--text-sm); font-weight: var(--font-weight-medium); }
+    .source-article { font-size: var(--text-xs); color: var(--color-text-secondary); max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sim-bar  { width: 64px; height: 4px; background: var(--color-border); border-radius: var(--radius-full); overflow: hidden; flex-shrink: 0; }
+    .sim-fill { height: 100%; border-radius: var(--radius-full); background: linear-gradient(90deg, var(--color-sky), var(--color-success)); }
+    .sim-pct  { font-family: var(--font-display); font-size: var(--text-xs); color: var(--color-text-accent); min-width: 32px; text-align: right; flex-shrink: 0; }
+
+    /* ── Chunks accordion ── */
+    details { border-top: 1px solid var(--color-border); }
+
+    summary {
+      padding: var(--space-3) var(--space-5);
+      cursor: pointer;
+      font-size: var(--text-xs);
+      font-weight: var(--font-weight-medium);
+      text-transform: uppercase;
+      letter-spacing: var(--tracking-wider);
+      color: var(--color-text-secondary);
+      user-select: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      transition: color var(--transition-fast);
+    }
+    summary:hover { color: var(--color-text-primary); }
+    summary::before { content: '›'; font-size: var(--text-base); transition: transform var(--transition-fast); }
+    details[open] summary::before { transform: rotate(90deg); }
+
+    /* Advanced params collapsible (no border-top override) */
+    details.params { border-top: none; }
+    details.params > summary {
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: var(--text-xs);
+      color: var(--color-text-disabled);
+      padding: var(--space-2) 0;
+      justify-content: flex-end;
+    }
+    details.params > summary:hover { color: var(--color-text-secondary); }
+    .params-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-4);
+      padding: var(--space-3) 0 var(--space-1);
+    }
+
+    .chunk-block {
+      margin: 0 var(--space-5) var(--space-4);
+      padding: var(--space-4);
+      background: var(--color-bg-secondary);
+      border-radius: var(--radius-md);
+      border-left: 2px solid var(--color-border-accent);
+      font-size: var(--text-xs);
+      line-height: var(--leading-relaxed);
+      color: var(--color-text-secondary);
+    }
+
+    .chunk-block strong {
+      display: block;
+      margin-bottom: var(--space-2);
+      color: var(--color-text-accent);
+      font-family: var(--font-display);
+      font-weight: var(--font-weight-medium);
+      font-size: var(--text-xs);
+    }
+
+    /* ── Doc list ── */
+    .doc-row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-3) var(--space-4);
+      background: var(--color-bg-primary);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      transition: border-color var(--transition-fast);
+    }
+
+    .doc-row:hover { border-color: var(--color-border-strong); }
+    .doc-name { flex: 1; font-size: var(--text-sm); font-weight: var(--font-weight-medium); }
+    .doc-meta { font-size: var(--text-xs); color: var(--color-text-disabled); }
+
+    /* ── History ── */
+    .hist-item {
+      padding: var(--space-3) var(--space-4);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .hist-item:hover { border-color: var(--color-border-accent); box-shadow: var(--shadow-sm); }
+    .hist-q    { font-size: var(--text-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist-meta { font-size: var(--text-xs); color: var(--color-text-disabled); margin-top: var(--space-1); font-family: var(--font-display); }
+
+    /* ── Misc ── */
+    .section-title {
+      font-size: var(--text-xs);
+      font-weight: var(--font-weight-medium);
+      text-transform: uppercase;
+      letter-spacing: var(--tracking-wider);
+      color: var(--color-text-disabled);
+      margin-bottom: var(--space-3);
+    }
+
+    .row-end { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); }
+    .gap-3 { display: flex; flex-direction: column; gap: var(--space-3); }
+    .gap-4 { display: flex; flex-direction: column; gap: var(--space-4); }
+
+    .api-key-display {
+      font-family: var(--font-display);
+      font-size: var(--text-xs);
+      background: var(--color-surface-sunken);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      padding: var(--space-1) var(--space-3);
+      word-break: break-all;
+      letter-spacing: 0.03em;
+    }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .animate-in { animation: fadeUp 0.2s ease; }
+
+    @media (max-width: 600px) {
+      .topbar { padding: 0 var(--space-4); }
+      .topbar__key { width: 160px; }
+      .topbar__sub { display: none; }
+      .content { padding: var(--space-6) var(--space-4); }
+      .params-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── Topbar ── -->
+  <header class="topbar">
+    <div class="topbar__brand">
+      <img src="/static/norr-logo.png" alt="Norr" class="topbar__logo">
+      <div>
+        <div class="topbar__name">DocRAG</div>
+        <div class="topbar__sub">Documentos internos</div>
+      </div>
+    </div>
+    <input type="password" class="norr-input topbar__key" id="apiKey" placeholder="API Key (dr_...)" />
+  </header>
+
+  <!-- ── Content ── -->
+  <div class="content">
+
+    <!-- Tabs -->
+    <div class="norr-tabs__list" role="tablist">
+      <input class="norr-tabs__input" type="radio" name="tabs" id="tab-query" checked />
+      <label class="norr-tabs__label" for="tab-query" onclick="showPanel('query')">Consultar</label>
+
+      <input class="norr-tabs__input" type="radio" name="tabs" id="tab-upload" />
+      <label class="norr-tabs__label" for="tab-upload" onclick="showPanel('upload')">Documentos</label>
+
+      <input class="norr-tabs__input" type="radio" name="tabs" id="tab-setup" />
+      <label class="norr-tabs__label" for="tab-setup" onclick="showPanel('setup')">Setup</label>
+    </div>
+
+    <!-- ── Panel: Consultar ── -->
+    <div class="tab-panel active" id="panel-query">
+
+      <div class="norr-card">
+        <div class="norr-card__body gap-4">
+          <textarea class="norr-input" id="question"
+            placeholder="Ex: Qual é o procedimento para onboarding de novos funcionários?"></textarea>
+
+          <details class="params">
+            <summary>Avançado</summary>
+            <div class="params-grid">
+              <div class="field">
+                <label class="norr-label">Chunks (top_k)</label>
+                <input type="range" id="topK" min="1" max="15" value="5"
+                       oninput="document.getElementById('topKVal').textContent=this.value" />
+                <div class="range-val" id="topKVal">5</div>
+              </div>
+              <div class="field">
+                <label class="norr-label">Similaridade mínima</label>
+                <input type="range" id="threshold" min="0" max="1" step="0.05" value="0.45"
+                       oninput="document.getElementById('thresholdVal').textContent=(+this.value).toFixed(2)" />
+                <div class="range-val" id="thresholdVal">0.45</div>
+              </div>
+            </div>
+          </details>
+
+          <div class="row-end">
+            <div class="norr-spinner" id="spinner" style="display:none"></div>
+            <button class="norr-btn norr-btn--ghost norr-btn--sm" onclick="clearHistory()">Limpar histórico</button>
+            <button class="norr-btn norr-btn--primary" id="btnQuery" onclick="runQuery()">
+              Consultar
+              <span style="opacity:.55;font-size:var(--text-xs)">Ctrl+↵</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultArea"></div>
+
+      <div id="historySection" style="display:none">
+        <div class="section-title">Histórico da sessão</div>
+        <div id="historyList" class="gap-3"></div>
+      </div>
+
+    </div>
+
+    <!-- ── Panel: Documentos ── -->
+    <div class="tab-panel" id="panel-upload">
+
+      <div class="norr-card">
+        <div class="norr-card__header">
+          <span class="norr-card__title">Indexar documento</span>
+        </div>
+        <div class="norr-card__body">
+          <div class="norr-dropzone" id="dropZone"
+               onclick="document.getElementById('fileInput').click()"
+               ondragover="event.preventDefault();this.classList.add('is-dragover')"
+               ondragleave="this.classList.remove('is-dragover')"
+               ondrop="handleDrop(event)">
+            <input type="file" id="fileInput" style="display:none"
+                   accept=".pdf,.docx,.md,.txt" onchange="handleFileSelect(event)" />
+            <svg class="norr-dropzone__icon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <p class="norr-dropzone__title">Arraste ou clique para selecionar</p>
+            <p class="norr-dropzone__desc">PDF &middot; DOCX &middot; MD &middot; TXT</p>
+          </div>
+          <div id="uploadStatus" style="margin-top:var(--space-4)"></div>
+        </div>
+      </div>
+
+      <div class="norr-card">
+        <div class="norr-card__header">
+          <span class="norr-card__title">Documentos indexados</span>
+          <button class="norr-btn norr-btn--ghost norr-btn--sm" onclick="loadDocuments()">Atualizar</button>
+        </div>
+        <div class="norr-card__body gap-3" id="docList">
+          <span style="font-size:var(--text-sm);color:var(--color-text-secondary)">
+            Nenhum documento carregado ainda.
+          </span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Panel: Setup ── -->
+    <div class="tab-panel" id="panel-setup">
+
+      <div class="norr-card">
+        <div class="norr-card__header">
+          <span class="norr-card__title">Criar empresa</span>
+        </div>
+        <div class="norr-card__body gap-4">
+          <div class="field">
+            <label class="norr-label">Nome da empresa</label>
+            <input type="text" class="norr-input" id="companyName" placeholder="Acme Corp" />
+          </div>
+          <div class="field">
+            <label class="norr-label">Slug</label>
+            <input type="text" class="norr-input" id="companySlug" placeholder="acme-corp" />
+          </div>
+          <button class="norr-btn norr-btn--primary norr-btn--full" onclick="createCompany()">
+            Criar empresa e gerar API key
+          </button>
+          <div id="setupResult"></div>
+        </div>
+      </div>
+
+      <div class="norr-card">
+        <div class="norr-card__header">
+          <span class="norr-card__title">Status do sistema</span>
+        </div>
+        <div class="norr-card__body gap-3">
+          <button class="norr-btn norr-btn--secondary" onclick="checkHealth()" style="align-self:flex-start">
+            Verificar conexão
+          </button>
+          <div id="healthResult"></div>
+        </div>
+      </div>
+
+    </div>
+
+  </div><!-- /.content -->
+
+<script>
+  const history = [];
+
+  function apiKey() { return document.getElementById('apiKey').value.trim(); }
+
+  function showPanel(name) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(`panel-${name}`).classList.add('active');
+    if (name === 'upload') loadDocuments();
+  }
+
+  // ── Query ──
+  async function runQuery() {
+    const question = document.getElementById('question').value.trim();
+    if (!question) return;
+    if (!apiKey()) { setArea('resultArea', alertHtml('error', 'Insira sua API key no campo do topo.')); return; }
+
+    const btn = document.getElementById('btnQuery');
+    const spinner = document.getElementById('spinner');
+    btn.disabled = true;
+    spinner.style.display = 'inline-block';
+    document.getElementById('resultArea').innerHTML = '';
+
+    try {
+      const res = await fetch('/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey() },
+        body: JSON.stringify({
+          question,
+          top_k: +document.getElementById('topK').value,
+          similarity_threshold: +document.getElementById('threshold').value,
+        }),
+      });
+      if (!res.ok) throw new Error((await res.json()).detail || `HTTP ${res.status}`);
+      const data = await res.json();
+      renderResult(question, data);
+      addHistory(question, data);
+    } catch (e) {
+      setArea('resultArea', alertHtml('error', e.message));
+    } finally {
+      btn.disabled = false;
+      spinner.style.display = 'none';
+    }
+  }
+
+  function renderResult(question, data) {
+    const sources = (data.sources || []).map(s => `
+      <div class="source-row">
+        <span class="source-name">${esc(s.law)}</span>
+        <span class="source-article">${esc(s.article)}</span>
+        <div class="sim-bar"><div class="sim-fill" style="width:${(s.similarity*100).toFixed(0)}%"></div></div>
+        <span class="sim-pct">${(s.similarity*100).toFixed(0)}%</span>
+      </div>`).join('');
+
+    const badges = `
+      <span class="norr-badge norr-badge--info">${data.chunks_used} chunks</span>
+      <span class="norr-badge norr-badge--default">${data.latency_ms}ms</span>
+      <span class="norr-badge norr-badge--success">$${data.estimated_cost_usd.toFixed(4)}</span>`;
+
+    document.getElementById('resultArea').innerHTML = `
+      <div class="norr-card animate-in">
+        <div class="norr-card__header">
+          <span class="norr-card__title">Resposta</span>
+          <div style="display:flex;gap:var(--space-2)">${badges}</div>
+        </div>
+        <div class="norr-card__body" style="line-height:var(--leading-relaxed)">${esc(data.answer)}</div>
+        ${sources ? `
+          <div style="padding:0 var(--space-5) var(--space-4)">
+            <div class="section-title">Fontes utilizadas</div>
+            <div class="gap-3">${sources}</div>
+          </div>` : ''}
+        <details>
+          <summary>Ver trechos recuperados</summary>
+          ${(data.sources || []).map((s,i) => `
+            <div class="chunk-block">
+              <strong>[${i+1}] ${esc(s.law)} - ${esc(s.article)}</strong>
+              Chunk utilizado para fundamentar esta resposta. Similaridade: ${(s.similarity*100).toFixed(0)}%
+            </div>`).join('')}
+        </details>
+      </div>`;
+  }
+
+  function addHistory(question, data) {
+    history.unshift({ question, data });
+    if (history.length < 2) return;
+    document.getElementById('historySection').style.display = 'block';
+    document.getElementById('historyList').innerHTML = history.slice(1).map((item, i) => `
+      <div class="hist-item" onclick="loadHistory(${i+1})">
+        <div class="hist-q">${esc(item.question)}</div>
+        <div class="hist-meta">${item.data.chunks_used} chunks &middot; ${item.data.latency_ms}ms</div>
+      </div>`).join('');
+  }
+
+  function loadHistory(i) {
+    const item = history[i];
+    document.getElementById('question').value = item.question;
+    renderResult(item.question, item.data);
+    showPanel('query');
+    document.getElementById('tab-query').checked = true;
+  }
+
+  function clearHistory() {
+    history.length = 0;
+    document.getElementById('historySection').style.display = 'none';
+    document.getElementById('historyList').innerHTML = '';
+  }
+
+  // ── Upload ──
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('dropZone').classList.remove('is-dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) uploadFile(file);
+  }
+
+  function handleFileSelect(e) { if (e.target.files[0]) uploadFile(e.target.files[0]); }
+
+  async function uploadFile(file) {
+    if (!apiKey()) { setArea('uploadStatus', alertHtml('error', 'Insira sua API key no campo do topo.')); return; }
+    setArea('uploadStatus', `<div class="norr-alert norr-alert--info"><div class="norr-alert__body"><div class="norr-alert__desc">Enviando ${esc(file.name)}…</div></div></div>`);
+
+    const form = new FormData();
+    form.append('file', file);
+
+    try {
+      const res = await fetch('/ingest', { method: 'POST', headers: { 'X-API-Key': apiKey() }, body: form });
+      if (!res.ok) throw new Error((await res.json()).detail || `HTTP ${res.status}`);
+      const data = await res.json();
+      setArea('uploadStatus', alertHtml('success', `<strong>${esc(data.source)}</strong> indexado - ${data.chunks_inserted} chunks novos de ${data.chunks_generated} gerados.`));
+      loadDocuments();
+    } catch (e) {
+      setArea('uploadStatus', alertHtml('error', e.message));
+    }
+  }
+
+  async function loadDocuments() {
+    if (!apiKey()) return;
+    const list = document.getElementById('docList');
+    try {
+      const res = await fetch('/documents', { headers: { 'X-API-Key': apiKey() } });
+      if (!res.ok) throw new Error((await res.json()).detail);
+      const docs = await res.json();
+      if (!docs.length) {
+        list.innerHTML = '<span style="font-size:var(--text-sm);color:var(--color-text-secondary)">Nenhum documento indexado ainda.</span>';
+        return;
+      }
+      list.innerHTML = docs.map(d => `
+        <div class="doc-row">
+          <span class="doc-name">${esc(d.source)}</span>
+          <span class="doc-meta">${d.chunk_count} chunks</span>
+          <span class="doc-meta">${d.indexed_at.slice(0,10)}</span>
+          <button class="norr-btn norr-btn--ghost norr-btn--sm" onclick="deleteDoc('${esc(d.source)}')">Remover</button>
+        </div>`).join('');
+    } catch (e) {
+      list.innerHTML = alertHtml('error', e.message);
+    }
+  }
+
+  async function deleteDoc(source) {
+    if (!confirm(`Remover "${source}" e todos os seus chunks?`)) return;
+    try {
+      const res = await fetch(`/documents/${encodeURIComponent(source)}`, { method: 'DELETE', headers: { 'X-API-Key': apiKey() } });
+      if (!res.ok) throw new Error((await res.json()).detail);
+      loadDocuments();
+    } catch (e) { alert(e.message); }
+  }
+
+  // ── Setup ──
+  async function createCompany() {
+    const name = document.getElementById('companyName').value.trim();
+    const slug = document.getElementById('companySlug').value.trim();
+    if (!name || !slug) { setArea('setupResult', alertHtml('error', 'Preencha nome e slug.')); return; }
+
+    try {
+      const res = await fetch('/companies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, slug }),
+      });
+      if (!res.ok) throw new Error((await res.json()).detail);
+      const data = await res.json();
+      document.getElementById('apiKey').value = data.api_key;
+      setArea('setupResult', `
+        <div class="norr-alert norr-alert--success">
+          <div class="norr-alert__body">
+            <div class="norr-alert__title">Empresa criada com sucesso</div>
+            <div class="norr-alert__desc" style="margin-bottom:var(--space-2)">
+              API key gerada e preenchida no topo. Guarde-a - não será exibida novamente.
+            </div>
+            <div class="api-key-display">${esc(data.api_key)}</div>
+          </div>
+        </div>`);
+    } catch (e) { setArea('setupResult', alertHtml('error', e.message)); }
+  }
+
+  async function checkHealth() {
+    try {
+      const res = await fetch('/health');
+      const d = await res.json();
+      const type = d.status === 'ok' ? 'success' : 'error';
+      setArea('healthResult', alertHtml(type, `pgvector: ${d.pgvector ? 'OK' : 'ERRO'} &middot; modelo: ${d.model} &middot; versão: ${d.version}`));
+    } catch (e) { setArea('healthResult', alertHtml('error', e.message)); }
+  }
+
+  // ── Helpers ──
+  function alertHtml(type, msg) {
+    return `<div class="norr-alert norr-alert--${type}"><div class="norr-alert__body"><div class="norr-alert__desc">${msg}</div></div></div>`;
+  }
+
+  function setArea(id, html) { document.getElementById(id).innerHTML = html; }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+  }
+
+  document.getElementById('question').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) runQuery();
+  });
+</script>
+</body>
+</html>

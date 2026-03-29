@@ -1,0 +1,38 @@
+# LexRAG Configuration
+
+database:
+  host: localhost
+  port: 5432
+  name: lexrag
+  user: lexrag
+  password: lexrag
+  # Override with DATABASE_URL env var for production
+
+openai:
+  embedding_model: text-embedding-3-small
+  embedding_dimensions: 1536
+  generation_model: gpt-4o
+  temperature: 0.0
+  max_tokens: 1500
+  batch_size: 100          # chunks por chamada de embedding
+  max_retries: 3
+  retry_base_delay: 1.0    # segundos, exponential backoff
+
+chunking:
+  strategy: "heading"      # heading | article | fixed
+  chunk_size: 1000         # tokens (usado no fallback fixed)
+  overlap: 100             # tokens de overlap
+  min_chunk_size: 50       # chunks menores são descartados
+
+retrieval:
+  top_k: 5
+  similarity_threshold: 0.45
+  rerank_top_n: 3          # chunks finais após reranking
+
+api:
+  host: 0.0.0.0
+  port: 8000
+  log_level: info
+
+dashboard:
+  port: 8501

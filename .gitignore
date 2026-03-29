@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+.env
+.embedding_cache.json
+data/raw/
+data/processed/
